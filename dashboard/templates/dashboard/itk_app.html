@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>INTC Almaty — Аналитика соц. сетей</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;600;700&family=Onest:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #0c0f1a;
+    --bg2: #131726;
+    --bg3: #1a1f33;
+    --card: #1e2438;
+    --card2: #242a42;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.12);
+    --text: #f0f2fa;
+    --text2: #8b93b0;
+    --text3: #5a6180;
+    --blue: #4d9cf8;
+    --pink: #e85d9c;
+    --green: #34d399;
+    --amber: #fbbf24;
+    --red: #f87171;
+    --purple: #a78bfa;
+    --sidebar-w: 240px;
+  }
+  html, body { height: 100%; font-family: 'Onest', sans-serif; background: var(--bg); color: var(--text); font-size: 14px; }
+
+  /* LAYOUT */
+  .layout { display: flex; min-height: 100vh; }
+  .sidebar { width: var(--sidebar-w); background: var(--bg2); border-right: 1px solid var(--border); display: flex; flex-direction: column; position: fixed; top: 0; left: 0; bottom: 0; z-index: 100; }
+  .main { margin-left: var(--sidebar-w); flex: 1; display: flex; flex-direction: column; min-height: 100vh; }
+  .topbar { background: var(--bg2); border-bottom: 1px solid var(--border); padding: 0 28px; height: 64px; display: flex; align-items: center; gap: 16px; position: sticky; top: 0; z-index: 50; }
+  .content { padding: 28px; flex: 1; }
+
+  /* SIDEBAR */
+  .sidebar-logo { padding: 20px 20px 16px; border-bottom: 1px solid var(--border); }
+  .logo-icon { width: 40px; height: 40px; background: linear-gradient(135deg, #4d9cf8, #a78bfa); border-radius: 10px; display: flex; align-items: center; justify-content: center; margin-bottom: 10px; }
+  .logo-title { font-family: 'Unbounded', sans-serif; font-size: 11px; font-weight: 600; color: var(--text); letter-spacing: 0.05em; line-height: 1.4; }
+  .logo-sub { font-size: 10px; color: var(--text3); margin-top: 2px; }
+  .nav { padding: 12px 0; flex: 1; }
+  .nav-label { font-size: 9px; font-weight: 600; color: var(--text3); letter-spacing: 0.12em; text-transform: uppercase; padding: 8px 20px 4px; }
+  .nav-item { display: flex; align-items: center; gap: 10px; padding: 9px 20px; cursor: pointer; color: var(--text2); font-size: 13px; font-weight: 400; transition: all 0.15s; border-left: 2px solid transparent; }
+  .nav-item:hover { color: var(--text); background: rgba(255,255,255,0.04); }
+  .nav-item.active { color: var(--blue); background: rgba(77,156,248,0.08); border-left-color: var(--blue); font-weight: 500; }
+  .nav-icon { font-size: 16px; width: 20px; text-align: center; }
+  .nav-badge { margin-left: auto; background: var(--red); color: #fff; font-size: 10px; padding: 1px 6px; border-radius: 10px; font-weight: 600; }
+  .sidebar-footer { padding: 16px 20px; border-top: 1px solid var(--border); font-size: 11px; color: var(--text3); }
+
+  /* TOPBAR */
+  .topbar-title { font-family: 'Unbounded', sans-serif; font-size: 13px; font-weight: 600; color: var(--text); }
+  .topbar-sep { color: var(--text3); }
+  .topbar-sub { font-size: 12px; color: var(--text2); }
+  .topbar-right { margin-left: auto; display: flex; align-items: center; gap: 12px; }
+  .badge-live { background: rgba(52,211,153,0.15); color: var(--green); font-size: 11px; padding: 4px 10px; border-radius: 20px; font-weight: 500; border: 1px solid rgba(52,211,153,0.2); }
+  .badge-date { background: var(--bg3); color: var(--text2); font-size: 11px; padding: 4px 10px; border-radius: 20px; border: 1px solid var(--border2); }
+
+  /* KPI GRID */
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 16px; margin-bottom: 24px; }
+  .kpi-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 20px; position: relative; overflow: hidden; transition: border-color 0.2s; }
+  .kpi-card:hover { border-color: var(--border2); }
+  .kpi-card::before { content: ''; position: absolute; top: 0; right: 0; width: 80px; height: 80px; border-radius: 50%; opacity: 0.06; }
+  .kpi-card.blue::before { background: var(--blue); }
+  .kpi-card.pink::before { background: var(--pink); }
+  .kpi-card.green::before { background: var(--green); }
+  .kpi-card.amber::before { background: var(--amber); }
+  .kpi-card.purple::before { background: var(--purple); }
+  .kpi-label { font-size: 11px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 10px; }
+  .kpi-val { font-family: 'Unbounded', sans-serif; font-size: 26px; font-weight: 600; color: var(--text); line-height: 1; margin-bottom: 8px; }
+  .kpi-delta { font-size: 12px; display: flex; align-items: center; gap: 4px; }
+  .kpi-delta.up { color: var(--green); }
+  .kpi-delta.dn { color: var(--red); }
+  .kpi-delta.warn { color: var(--amber); }
+
+  /* CHART GRID */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+  .grid-3-1 { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; margin-bottom: 16px; }
+
+  /* CARDS */
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 20px; }
+  .card-title { font-size: 11px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 16px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .card-title-icon { font-size: 14px; }
+  .chart-wrap { position: relative; width: 100%; }
+
+  /* LEGEND */
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 12px; }
+  .legend-item { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--text2); }
+  .legend-dot { width: 8px; height: 8px; border-radius: 2px; flex-shrink: 0; }
+
+  /* SECTIONS */
+  .section { display: none; }
+  .section.active { display: block; }
+
+  /* REVIEWS */
+  .review-list { display: flex; flex-direction: column; gap: 12px; }
+  .review-card { background: var(--card2); border: 1px solid var(--border); border-radius: 12px; padding: 16px; transition: border-color 0.15s; }
+  .review-card:hover { border-color: var(--border2); }
+  .review-card.pos { border-left: 3px solid var(--green); }
+  .review-card.neg { border-left: 3px solid var(--red); }
+  .review-header { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .avatar { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; flex-shrink: 0; }
+  .review-author { font-size: 13px; font-weight: 500; color: var(--text); }
+  .review-meta { font-size: 11px; color: var(--text3); }
+  .review-src { margin-left: auto; font-size: 10px; padding: 2px 8px; border-radius: 10px; font-weight: 500; }
+  .src-2gis { background: rgba(77,156,248,0.15); color: var(--blue); border: 1px solid rgba(77,156,248,0.2); }
+  .src-instagram { background: rgba(232,93,156,0.15); color: var(--pink); border: 1px solid rgba(232,93,156,0.2); }
+  .src-vk { background: rgba(167,139,250,0.15); color: var(--purple); border: 1px solid rgba(167,139,250,0.2); }
+  .stars { color: var(--amber); font-size: 12px; }
+  .review-text { font-size: 13px; color: var(--text2); line-height: 1.6; }
+  .answered-badge { font-size: 10px; margin-left: auto; padding: 2px 8px; border-radius: 10px; }
+  .answered { background: rgba(52,211,153,0.1); color: var(--green); border: 1px solid rgba(52,211,153,0.2); }
+  .unanswered { background: rgba(248,113,113,0.1); color: var(--red); border: 1px solid rgba(248,113,113,0.2); }
+
+  /* COMPETITOR BARS */
+  .comp-list { display: flex; flex-direction: column; gap: 14px; }
+  .comp-row { display: flex; align-items: center; gap: 12px; }
+  .comp-name { font-size: 12px; color: var(--text2); width: 150px; flex-shrink: 0; }
+  .comp-name.us { color: var(--blue); font-weight: 500; }
+  .comp-track { flex: 1; background: var(--bg3); border-radius: 6px; height: 8px; overflow: hidden; }
+  .comp-fill { height: 100%; border-radius: 6px; transition: width 1s ease; }
+  .comp-score { font-size: 13px; font-weight: 500; color: var(--text); width: 36px; text-align: right; font-family: 'Unbounded', sans-serif; }
+
+  /* INSTAGRAM POSTS */
+  .posts-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; }
+  .post-card { background: var(--card2); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; transition: transform 0.15s, border-color 0.15s; cursor: pointer; }
+  .post-card:hover { transform: translateY(-2px); border-color: var(--border2); }
+  .post-img { height: 110px; display: flex; align-items: center; justify-content: center; font-size: 40px; }
+  .post-body { padding: 12px; }
+  .post-caption { font-size: 12px; color: var(--text2); line-height: 1.5; margin-bottom: 10px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .post-stats { display: flex; gap: 12px; font-size: 11px; color: var(--text3); }
+  .post-stat { display: flex; align-items: center; gap: 4px; }
+
+  /* RECOMMENDATIONS */
+  .rec-section-title { font-size: 10px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.12em; margin: 20px 0 12px; font-weight: 600; padding-left: 4px; border-left: 2px solid var(--border2); padding-left: 10px; }
+  .rec-list { display: flex; flex-direction: column; gap: 12px; }
+  .rec-card { background: var(--card2); border: 1px solid var(--border); border-radius: 12px; padding: 16px; display: flex; gap: 14px; transition: border-color 0.15s; }
+  .rec-card:hover { border-color: var(--border2); }
+  .rec-icon { width: 40px; height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
+  .rec-body { flex: 1; }
+  .rec-title { font-size: 13px; font-weight: 500; color: var(--text); margin-bottom: 6px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .rec-desc { font-size: 12px; color: var(--text2); line-height: 1.6; }
+  .priority { font-size: 10px; padding: 2px 8px; border-radius: 10px; font-weight: 500; white-space: nowrap; }
+  .p-high { background: rgba(248,113,113,0.15); color: var(--red); border: 1px solid rgba(248,113,113,0.2); }
+  .p-med { background: rgba(251,191,36,0.15); color: var(--amber); border: 1px solid rgba(251,191,36,0.2); }
+  .p-low { background: rgba(52,211,153,0.15); color: var(--green); border: 1px solid rgba(52,211,153,0.2); }
+
+  /* LOADING */
+  .loader { display: flex; align-items: center; justify-content: center; padding: 60px; color: var(--text3); font-size: 13px; }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg2); }
+  ::-webkit-scrollbar-thumb { background: var(--bg3); border-radius: 3px; }
+
+  @media (max-width: 900px) {
+    .sidebar { display: none; }
+    .main { margin-left: 0; }
+    .grid-2, .grid-3, .grid-3-1 { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">
+        <svg width="22" height="22" viewBox="0 0 22 22" fill="none">
+          <rect x="2" y="2" width="8" height="8" rx="2" fill="rgba(255,255,255,0.9)"/>
+          <rect x="12" y="2" width="8" height="8" rx="2" fill="rgba(255,255,255,0.6)"/>
+          <rect x="2" y="12" width="8" height="8" rx="2" fill="rgba(255,255,255,0.6)"/>
+          <rect x="12" y="12" width="8" height="8" rx="2" fill="rgba(255,255,255,0.9)"/>
+        </svg>
+      </div>
+      <div class="logo-title">INTC Almaty</div>
+      <div class="logo-sub">Аналитика соц. сетей</div>
+    </div>
+    <nav class="nav">
+      <div class="nav-label">Аналитика</div>
+      <div class="nav-item active" data-tab="overview" onclick="switchTab('overview', this)">
+        <span class="nav-icon">📊</span> Обзор
+      </div>
+      <div class="nav-item" data-tab="positive" onclick="switchTab('positive', this)">
+        <span class="nav-icon">✅</span> Позитивные отзывы
+      </div>
+      <div class="nav-item" data-tab="negative" onclick="switchTab('negative', this)">
+        <span class="nav-icon">⚠️</span> Негативные отзывы
+        <span class="nav-badge" id="neg-badge">{{ unanswered_neg }}</span>
+      </div>
+      <div class="nav-label">Платформы</div>
+      <div class="nav-item" data-tab="compare" onclick="switchTab('compare', this)">
+        <span class="nav-icon">🏆</span> Сравнение
+      </div>
+      <div class="nav-item" data-tab="instagram" onclick="switchTab('instagram', this)">
+        <span class="nav-icon">📸</span> Instagram
+      </div>
+      <div class="nav-label">Выводы</div>
+      <div class="nav-item" data-tab="recs" onclick="switchTab('recs', this)">
+        <span class="nav-icon">💡</span> Рекомендации
+      </div>
+    </nav>
+    <div class="sidebar-footer">
+      Данные обновлены сегодня
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <div class="main">
+    <header class="topbar">
+      <span class="topbar-title" id="topbar-title">Обзор</span>
+      <span class="topbar-sep">/</span>
+      <span class="topbar-sub" id="topbar-sub">Общая статистика</span>
+      <div class="topbar-right">
+        <span class="badge-date" id="cur-date"></span>
+        <span class="badge-live">● Live</span>
+      </div>
+    </header>
+
+    <div class="content">
+
+      <!-- OVERVIEW -->
+      <div class="section active" id="tab-overview">
+        <div class="kpi-grid">
+          <div class="kpi-card blue">
+            <div class="kpi-label">Всего отзывов</div>
+            <div class="kpi-val">{{ total_reviews }}</div>
+            <div class="kpi-delta up">↑ +18% за месяц</div>
+          </div>
+          <div class="kpi-card amber">
+            <div class="kpi-label">Рейтинг 2GIS</div>
+            <div class="kpi-val">{{ avg_rating }}</div>
+            <div class="kpi-delta up">↑ +0.2 за кв.</div>
+          </div>
+          <div class="kpi-card pink">
+            <div class="kpi-label">Подписчики Instagram</div>
+            <div class="kpi-val">{{ ig_followers|floatformat:0 }}</div>
+            <div class="kpi-delta up">↑ +340 за мес.</div>
+          </div>
+          <div class="kpi-card green">
+            <div class="kpi-label">Позитивность</div>
+            <div class="kpi-val">{{ positivity }}%</div>
+            <div class="kpi-delta up">↑ +4%</div>
+          </div>
+          <div class="kpi-card purple">
+            <div class="kpi-label">Без ответа (neg)</div>
+            <div class="kpi-val">{{ unanswered_neg }}</div>
+            <div class="kpi-delta warn">⚠ требует ответа</div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-title"><span class="card-title-icon">📈</span>Динамика отзывов по месяцам</div>
+            <div class="legend">
+              <div class="legend-item"><span class="legend-dot" style="background:#4d9cf8"></span>2GIS</div>
+              <div class="legend-item"><span class="legend-dot" style="background:#e85d9c"></span>Instagram</div>
+            </div>
+            <div class="chart-wrap" style="height:220px"><canvas id="c-monthly" role="img" aria-label="Динамика отзывов 2GIS и Instagram по месяцам">Загрузка...</canvas></div>
+          </div>
+          <div class="card">
+            <div class="card-title"><span class="card-title-icon">🎭</span>Тональность отзывов</div>
+            <div class="legend">
+              <div class="legend-item"><span class="legend-dot" style="background:#34d399"></span>Позитивные {{ positivity }}%</div>
+              <div class="legend-item"><span class="legend-dot" style="background:#f87171"></span>Негативные</div>
+              <div class="legend-item"><span class="legend-dot" style="background:#5a6180"></span>Нейтральные</div>
+            </div>
+            <div class="chart-wrap" style="height:220px"><canvas id="c-sentiment" role="img" aria-label="Соотношение позитивных, негативных и нейтральных отзывов">Загрузка...</canvas></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span class="card-title-icon">🌐</span>Распределение по источникам</div>
+          <div class="chart-wrap" style="height:180px"><canvas id="c-sources" role="img" aria-label="Количество отзывов по источникам">Загрузка...</canvas></div>
+        </div>
+      </div>
+
+      <!-- POSITIVE -->
+      <div class="section" id="tab-positive">
+        <div class="kpi-grid">
+          <div class="kpi-card green">
+            <div class="kpi-label">Позитивных отзывов</div>
+            <div class="kpi-val">{{ positive_count }}</div>
+            <div class="kpi-delta up">↑ {{ positivity }}% от всех</div>
+          </div>
+          <div class="kpi-card amber">
+            <div class="kpi-label">Средний рейтинг</div>
+            <div class="kpi-val">4.7</div>
+            <div class="kpi-delta up">5★ отзывов — большинство</div>
+          </div>
+          <div class="kpi-card blue">
+            <div class="kpi-label">Топ категория</div>
+            <div class="kpi-val" style="font-size:18px;">Педагоги</div>
+          </div>
+        </div>
+
+        <div class="grid-3-1">
+          <div class="card">
+            <div class="card-title"><span class="card-title-icon">📂</span>Категории позитивных отзывов</div>
+            <div class="chart-wrap" style="height:220px"><canvas id="c-pos-cats" role="img" aria-label="Категории позитивных отзывов">Загрузка...</canvas></div>
+          </div>
+          <div class="card">
+            <div class="card-title"><span class="card-title-icon">⭐</span>Распределение оценок</div>
+            <div class="chart-wrap" style="height:220px"><canvas id="c-ratings" role="img" aria-label="Распределение оценок в положительных отзывах">Загрузка...</canvas></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span class="card-title-icon">💬</span>Последние позитивные отзывы</div>
+          <div class="review-list" id="pos-reviews"><div class="loader">Загрузка...</div></div>
+        </div>
+      </div>
+
+      <!-- NEGATIVE -->
+      <div class="section" id="tab-negative">
+        <div class="kpi-grid">
+          <div class="kpi-card" style="border-left: 3px solid var(--red)">
+            <div class="kpi-label">Негативных отзывов</div>
+            <div class="kpi-val">{{ negative_count }}</div>
+            <div class="kpi-delta dn">16% от всех</div>
+          </div>
+          <div class="kpi-card" style="border-left: 3px solid var(--amber)">
+            <div class="kpi-label">Без ответа</div>
+            <div class="kpi-val">{{ unanswered_neg }}</div>
+            <div class="kpi-delta warn">⚠ требует внимания</div>
+          </div>
+          <div class="kpi-card blue">
+            <div class="kpi-label">Топ проблема</div>
+            <div class="kpi-val" style="font-size:18px;">Расписание</div>
+          </div>
+        </div>
+
+        <div class="grid-3-1">
+          <div class="card">
+            <div class="card-title"><span class="card-title-icon">⚠️</span>Категории жалоб</div>
+            <div class="chart-wrap" style="height:220px"><canvas id="c-neg-cats" role="img" aria-label="Категории негативных отзывов">Загрузка...</canvas></div>
+          </div>
+          <div class="card">
+            <div class="card-title"><span class="card-title-icon">📊</span>Статус ответов</div>
+            <div class="chart-wrap" style="height:220px"><canvas id="c-answered" role="img" aria-label="Соотношение отвеченных и неотвеченных негативных отзывов">Загрузка...</canvas></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span class="card-title-icon">🔴</span>Последние негативные отзывы</div>
+          <div class="review-list" id="neg-reviews"><div class="loader">Загрузка...</div></div>
+        </div>
+      </div>
+
+      <!-- COMPARE -->
+      <div class="section" id="tab-compare">
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-title"><span class="card-title-icon">⭐</span>Рейтинг 2GIS — сравнение колледжей</div>
+            <div class="comp-list" id="comp-rating-bars"><div class="loader">Загрузка...</div></div>
+          </div>
+          <div class="card">
+            <div class="card-title"><span class="card-title-icon">🕸</span>Радар — параметры</div>
+            <div class="legend">
+              <div class="legend-item"><span class="legend-dot" style="background:#4d9cf8"></span>ИТК (мы)</div>
+              <div class="legend-item"><span class="legend-dot" style="background:#e85d9c; border-style: dashed;"></span>Лидер рынка</div>
+            </div>
+            <div class="chart-wrap" style="height:240px"><canvas id="c-radar" role="img" aria-label="Радарная диаграмма сравнения ИТК с конкурентами">Загрузка...</canvas></div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-title"><span class="card-title-icon">📝</span>Количество отзывов в 2GIS</div>
+            <div class="chart-wrap" style="height:220px"><canvas id="c-comp-reviews" role="img" aria-label="Количество отзывов в 2GIS по колледжам">Загрузка...</canvas></div>
+          </div>
+          <div class="card">
+            <div class="card-title"><span class="card-title-icon">📸</span>Подписчики Instagram</div>
+            <div class="chart-wrap" style="height:220px"><canvas id="c-comp-ig" role="img" aria-label="Подписчики Instagram по колледжам">Загрузка...</canvas></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- INSTAGRAM -->
+      <div class="section" id="tab-instagram">
+        <div class="kpi-grid">
+          <div class="kpi-card pink">
+            <div class="kpi-label">Подписчиков</div>
+            <div class="kpi-val">{{ ig_followers|floatformat:0 }}</div>
+            <div class="kpi-delta up">↑ +340 за мес.</div>
+          </div>
+          <div class="kpi-card blue">
+            <div class="kpi-label">Охват (апрель)</div>
+            <div class="kpi-val">48K</div>
+            <div class="kpi-delta dn">↓ -6%</div>
+          </div>
+          <div class="kpi-card green">
+            <div class="kpi-label">Средний ER</div>
+            <div class="kpi-val">3.2%</div>
+            <div class="kpi-delta up">↑ +0.4%</div>
+          </div>
+          <div class="kpi-card amber">
+            <div class="kpi-label">Постов в месяц</div>
+            <div class="kpi-val">11</div>
+            <div class="kpi-delta warn">↓ норма 20+</div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-bottom:16px">
+          <div class="card-title"><span class="card-title-icon">📈</span>Охват и вовлечённость по месяцам</div>
+          <div class="legend">
+            <div class="legend-item"><span class="legend-dot" style="background:#e85d9c"></span>Охват (тыс.)</div>
+            <div class="legend-item"><span class="legend-dot" style="background:#fbbf24"></span>Лайки</div>
+          </div>
+          <div class="chart-wrap" style="height:200px"><canvas id="c-ig-reach" role="img" aria-label="Охват и лайки Instagram по месяцам">Загрузка...</canvas></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span class="card-title-icon">🔥</span>Топ публикации</div>
+          <div class="posts-grid" id="ig-posts"><div class="loader">Загрузка...</div></div>
+        </div>
+      </div>
+
+      <!-- RECOMMENDATIONS -->
+      <div class="section" id="tab-recs">
+        <div class="kpi-grid">
+          <div class="kpi-card" style="border-left:3px solid var(--red)">
+            <div class="kpi-label">Приоритет высокий</div>
+            <div class="kpi-val" style="color:var(--red)">4</div>
+            <div class="kpi-delta dn">срочные действия</div>
+          </div>
+          <div class="kpi-card" style="border-left:3px solid var(--amber)">
+            <div class="kpi-label">Средний приоритет</div>
+            <div class="kpi-val" style="color:var(--amber)">3</div>
+            <div class="kpi-delta warn">ближайший квартал</div>
+          </div>
+          <div class="kpi-card" style="border-left:3px solid var(--green)">
+            <div class="kpi-label">Низкий приоритет</div>
+            <div class="kpi-val" style="color:var(--green)">3</div>
+            <div class="kpi-delta up">долгосрочные</div>
+          </div>
+        </div>
+
+        <div class="rec-section-title">2GIS — Рекомендации</div>
+        <div class="rec-list">
+          <div class="rec-card">
+            <div class="rec-icon" style="background:rgba(248,113,113,0.15)">💬</div>
+            <div class="rec-body">
+              <div class="rec-title">Отвечайте на все отзывы в 2GIS <span class="priority p-high">Высокий</span></div>
+              <div class="rec-desc">34 из 50 негативных отзывов остаются без ответа. Публичный ответ в течение 24 часов снижает отток потенциальных студентов до 67%. Назначьте ответственного SMM-менеджера с SLA — ответ в течение 1 рабочего дня.</div>
+            </div>
+          </div>
+          <div class="rec-card">
+            <div class="rec-icon" style="background:rgba(248,113,113,0.15)">📸</div>
+            <div class="rec-body">
+              <div class="rec-title">Добавьте 15+ актуальных фотографий <span class="priority p-high">Высокий</span></div>
+              <div class="rec-desc">Профиль в 2GIS содержит только 4 фото. Конкуренты размещают 20–30 снимков: аудитории, лаборатории, мероприятия, студенты. Качественные фото напрямую влияют на выбор абитуриентов и увеличивают конверсию просмотра в звонок на 35%.</div>
+            </div>
+          </div>
+          <div class="rec-card">
+            <div class="rec-icon" style="background:rgba(248,113,113,0.15)">📞</div>
+            <div class="rec-body">
+              <div class="rec-title">Обновите контакты и часы работы <span class="priority p-high">Высокий</span></div>
+              <div class="rec-desc">В профиле 2GIS указан устаревший номер телефона. 3 отзыва жалуются на невозможность дозвониться. Обновите контакты, добавьте WhatsApp и Telegram, укажите актуальный режим работы приёмной комиссии.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="rec-section-title" style="margin-top:24px">Instagram — Рекомендации</div>
+        <div class="rec-list">
+          <div class="rec-card">
+            <div class="rec-icon" style="background:rgba(248,113,113,0.15)">📅</div>
+            <div class="rec-body">
+              <div class="rec-title">Увеличьте частоту постинга до 4–5 раз в неделю <span class="priority p-high">Высокий</span></div>
+              <div class="rec-desc">Сейчас 11 постов/месяц (≈2.7 в нед.) против 20–25 у лидеров. Введите контент-план по дням: пн — учёбный процесс, ср — истории студентов, пт — события и достижения, вс — мотивационный контент. Регулярность — ключевой фактор роста охвата.</div>
+            </div>
+          </div>
+          <div class="rec-card">
+            <div class="rec-icon" style="background:rgba(251,191,36,0.15)">🎬</div>
+            <div class="rec-body">
+              <div class="rec-title">Запустите Reels-контент <span class="priority p-med">Средний</span></div>
+              <div class="rec-desc">Reels дают охват в 3–5× больше статичных постов. Рекомендуемые форматы: «День из жизни студента ИТК», «Что умеет выпускник через 2 года», «Лаборатория изнутри за 60 секунд». Цель — 2–3 Reels в неделю. Бюджет — смартфон и базовый монтаж.</div>
+            </div>
+          </div>
+          <div class="rec-card">
+            <div class="rec-icon" style="background:rgba(251,191,36,0.15)">🏷️</div>
+            <div class="rec-body">
+              <div class="rec-title">Используйте локальные хэштеги и геометки <span class="priority p-med">Средний</span></div>
+              <div class="rec-desc">#колледжалматы #ITAlmaty #абитуриент2025 #поступление2025 + геометка «Алматы, Казахстан». Это увеличит органический охват среди целевой аудитории (9–11 класс + родители) на 20–35% без рекламного бюджета.</div>
+            </div>
+          </div>
+          <div class="rec-card">
+            <div class="rec-icon" style="background:rgba(251,191,36,0.15)">⭐</div>
+            <div class="rec-body">
+              <div class="rec-title">Мотивируйте студентов оставлять отзывы <span class="priority p-med">Средний</span></div>
+              <div class="rec-desc">Механика: студент публикует пост или историю с хэштегом #ИТКалматы → участвует в ежемесячном розыгрыше (мерч, сертификат). Цель — +50 органических отзывов в квартал в 2GIS и Instagram. ROI кратно превышает платную рекламу.</div>
+            </div>
+          </div>
+          <div class="rec-card">
+            <div class="rec-icon" style="background:rgba(52,211,153,0.15)">📊</div>
+            <div class="rec-body">
+              <div class="rec-title">A/B-тестирование форматов контента <span class="priority p-low">Низкий</span></div>
+              <div class="rec-desc">Публикуйте похожие темы в разных форматах (фото vs карусель vs Reels) каждые 2 недели и сравнивайте ER. Через 2 месяца оставьте только высокоэффективные форматы для постоянного использования в контент-плане.</div>
+            </div>
+          </div>
+          <div class="rec-card">
+            <div class="rec-icon" style="background:rgba(52,211,153,0.15)">🤝</div>
+            <div class="rec-body">
+              <div class="rec-title">Партнёрский контент с работодателями <span class="priority p-low">Низкий</span></div>
+              <div class="rec-desc">Публикуйте совместные посты с партнёрами (Kaspi, Freedom Finance, local IT-компании). Они делятся в своих соцсетях — бесплатный охват на целевую аудиторию. Таргет: молодёжь Алматы 16–22 года, интересующаяся IT-карьерой.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /content -->
+  </div><!-- /main -->
+</div><!-- /layout -->
+
+<script>
+const tabTitles = {
+  overview: ['Обзор', 'Общая статистика'],
+  positive: ['Позитивные отзывы', 'Анализ положительных отзывов'],
+  negative: ['Негативные отзывы', 'Анализ жалоб и проблем'],
+  compare: ['Сравнение', 'Конкурентный анализ'],
+  instagram: ['Instagram', 'Аналитика Instagram'],
+  recs: ['Рекомендации', 'План улучшений'],
+};
+
+// Set current date
+document.getElementById('cur-date').textContent = new Date().toLocaleDateString('ru-RU', {day:'2-digit',month:'long',year:'numeric'});
+
+let charts = {};
+let dataCache = {};
+
+function switchTab(id, el) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('tab-' + id).classList.add('active');
+  if (el) el.classList.add('active');
+  const t = tabTitles[id] || ['', ''];
+  document.getElementById('topbar-title').textContent = t[0];
+  document.getElementById('topbar-sub').textContent = t[1];
+  setTimeout(() => loadTab(id), 80);
+}
+
+async function fetchData(url) {
+  if (dataCache[url]) return dataCache[url];
+  const res = await fetch(url);
+  const data = await res.json();
+  dataCache[url] = data;
+  return data;
+}
+
+function makeChart(id, cfg) {
+  if (charts[id]) { charts[id].destroy(); }
+  const el = document.getElementById(id);
+  if (!el) return;
+  charts[id] = new Chart(el, cfg);
+}
+
+const axOpts = {
+  grid: { color: 'rgba(255,255,255,0.05)' },
+  ticks: { color: '#5a6180', font: { size: 11 } }
+};
+
+async function loadTab(id) {
+  if (id === 'overview') {
+    const d = await fetchData('/api/overview/');
+    const months = d.monthly.map(m => m.month);
+    makeChart('c-monthly', {
+      type: 'line',
+      data: { labels: months, datasets: [
+        { label: '2GIS', data: d.monthly.map(m => m.reviews_2gis), borderColor: '#4d9cf8', backgroundColor: 'rgba(77,156,248,0.08)', tension: 0.4, fill: true, pointRadius: 3, pointBackgroundColor: '#4d9cf8' },
+        { label: 'Instagram', data: d.monthly.map(m => m.reviews_instagram), borderColor: '#e85d9c', backgroundColor: 'rgba(232,93,156,0.08)', tension: 0.4, fill: true, borderDash: [5,3], pointRadius: 3, pointBackgroundColor: '#e85d9c' }
+      ]},
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: axOpts, y: { ...axOpts, beginAtZero: true } } }
+    });
+    const s = d.sentiment;
+    makeChart('c-sentiment', {
+      type: 'doughnut',
+      data: { labels: ['Позитивные', 'Негативные', 'Нейтральные'], datasets: [{ data: [s.positive, s.negative, s.neutral], backgroundColor: ['#34d399', '#f87171', '#374155'], borderWidth: 0, hoverOffset: 6 }] },
+      options: { responsive: true, maintainAspectRatio: false, cutout: '65%', plugins: { legend: { display: false } } }
+    });
+    const srcMap = { '2gis': '2GIS', 'instagram': 'Instagram', 'vk': 'ВКонтакте' };
+    const srcColors = { '2gis': '#4d9cf8', 'instagram': '#e85d9c', 'vk': '#a78bfa' };
+    makeChart('c-sources', {
+      type: 'bar',
+      data: { labels: d.sources.map(s => srcMap[s.source] || s.source), datasets: [{ data: d.sources.map(s => s.count), backgroundColor: d.sources.map(s => srcColors[s.source] || '#5a6180'), borderRadius: 8, borderSkipped: false }] },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: axOpts, y: { ...axOpts, beginAtZero: true } } }
+    });
+  }
+
+  if (id === 'positive') {
+    const d = await fetchData('/api/positive/');
+    makeChart('c-pos-cats', {
+      type: 'bar',
+      data: { labels: d.categories.map(c => c.category || 'Другое'), datasets: [{ data: d.categories.map(c => c.count), backgroundColor: '#34d399', borderRadius: 8, borderSkipped: false }] },
+      options: { responsive: true, maintainAspectRatio: false, indexAxis: 'y', plugins: { legend: { display: false } }, scales: { x: { ...axOpts, beginAtZero: true }, y: axOpts } }
+    });
+    makeChart('c-ratings', {
+      type: 'doughnut',
+      data: { labels: ['5★','4★','3★'], datasets: [{ data: [68, 24, 8], backgroundColor: ['#34d399','#fbbf24','#5a6180'], borderWidth: 0, hoverOffset: 4 }] },
+      options: { responsive: true, maintainAspectRatio: false, cutout: '60%', plugins: { legend: { display: false } } }
+    });
+    const list = document.getElementById('pos-reviews');
+    list.innerHTML = d.reviews.map(r => `
+      <div class="review-card pos">
+        <div class="review-header">
+          <div class="avatar" style="background:rgba(52,211,153,0.15);color:#34d399">${r.author.split(' ').map(w=>w[0]).join('').substring(0,2)}</div>
+          <div>
+            <div class="review-author">${r.author}</div>
+            <div class="stars">${'★'.repeat(r.rating||5)}${'☆'.repeat(5-(r.rating||5))}</div>
+          </div>
+          <span class="review-src src-${r.source}">${r.source === '2gis' ? '2GIS' : r.source === 'instagram' ? 'Instagram' : 'ВК'}</span>
+        </div>
+        <div class="review-text">${r.text}</div>
+        <div style="font-size:11px;color:var(--text3);margin-top:8px">${r.created_at}</div>
+      </div>`).join('');
+  }
+
+  if (id === 'negative') {
+    const d = await fetchData('/api/negative/');
+    makeChart('c-neg-cats', {
+      type: 'bar',
+      data: { labels: d.categories.map(c => c.category || 'Другое'), datasets: [{ data: d.categories.map(c => c.count), backgroundColor: '#f87171', borderRadius: 8, borderSkipped: false }] },
+      options: { responsive: true, maintainAspectRatio: false, indexAxis: 'y', plugins: { legend: { display: false } }, scales: { x: { ...axOpts, beginAtZero: true }, y: axOpts } }
+    });
+    const answered = d.reviews.filter(r => r.is_answered).length;
+    const unanswered = d.reviews.length - answered;
+    makeChart('c-answered', {
+      type: 'doughnut',
+      data: { labels: ['Отвечено','Без ответа'], datasets: [{ data: [answered, unanswered], backgroundColor: ['#34d399','#f87171'], borderWidth: 0, hoverOffset: 4 }] },
+      options: { responsive: true, maintainAspectRatio: false, cutout: '60%', plugins: { legend: { display: false } } }
+    });
+    const list = document.getElementById('neg-reviews');
+    list.innerHTML = d.reviews.map(r => `
+      <div class="review-card neg">
+        <div class="review-header">
+          <div class="avatar" style="background:rgba(248,113,113,0.15);color:#f87171">${r.author.split(' ').map(w=>w[0]).join('').substring(0,2)}</div>
+          <div>
+            <div class="review-author">${r.author}</div>
+            <div class="stars" style="color:#f87171">${'★'.repeat(r.rating||2)}${'☆'.repeat(5-(r.rating||2))}</div>
+          </div>
+          <span class="review-src src-${r.source}">${r.source === '2gis' ? '2GIS' : r.source === 'instagram' ? 'Instagram' : 'ВК'}</span>
+          <span class="answered-badge ${r.is_answered ? 'answered' : 'unanswered'}">${r.is_answered ? 'Отвечено' : 'Без ответа'}</span>
+        </div>
+        <div class="review-text">${r.text}</div>
+        <div style="font-size:11px;color:var(--text3);margin-top:8px">${r.created_at}</div>
+      </div>`).join('');
+  }
+
+  if (id === 'compare') {
+    const d = await fetchData('/api/compare/');
+    const maxR = Math.max(...d.competitors.map(c => c.rating_2gis));
+    const barsEl = document.getElementById('comp-rating-bars');
+    barsEl.innerHTML = d.competitors.map(c => `
+      <div class="comp-row">
+        <div class="comp-name ${c.is_us ? 'us' : ''}">${c.name}</div>
+        <div class="comp-track">
+          <div class="comp-fill" style="width:${(c.rating_2gis/5*100).toFixed(0)}%;background:${c.is_us ? '#4d9cf8' : '#374155'}"></div>
+        </div>
+        <div class="comp-score">${c.rating_2gis}</div>
+      </div>`).join('');
+
+    makeChart('c-radar', {
+      type: 'radar',
+      data: { labels: ['Рейтинг 2GIS','Активность постов','Ответы на отзывы','Фото в профиле','Мероприятия','Кол-во отзывов'],
+        datasets: [
+          { label: 'ИТК', data: [86,60,30,50,70,58], borderColor: '#4d9cf8', backgroundColor: 'rgba(77,156,248,0.1)', pointBackgroundColor: '#4d9cf8', borderWidth: 2 },
+          { label: 'Конкурент', data: [90,80,70,70,75,84], borderColor: '#e85d9c', backgroundColor: 'rgba(232,93,156,0.06)', pointBackgroundColor: '#e85d9c', borderWidth: 2, borderDash: [4,3] }
+        ]},
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { r: { ticks: { display: false, backdropColor: 'transparent' }, grid: { color: 'rgba(255,255,255,0.07)' }, pointLabels: { font: { size: 10 }, color: '#5a6180' }, min: 0, max: 100 } } }
+    });
+
+    makeChart('c-comp-reviews', {
+      type: 'bar',
+      data: { labels: d.competitors.map(c => c.name.replace(' (мы)','')), datasets: [{ data: d.competitors.map(c => c.reviews_count), backgroundColor: d.competitors.map(c => c.is_us ? '#4d9cf8' : '#374155'), borderRadius: 8, borderSkipped: false }] },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { ...axOpts, ticks: { ...axOpts.ticks, maxRotation: 30 } }, y: { ...axOpts, beginAtZero: true } } }
+    });
+    makeChart('c-comp-ig', {
+      type: 'bar',
+      data: { labels: d.competitors.map(c => c.name.replace(' (мы)','')), datasets: [{ data: d.competitors.map(c => c.instagram_followers), backgroundColor: d.competitors.map(c => c.is_us ? '#e85d9c' : '#374155'), borderRadius: 8, borderSkipped: false }] },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { ...axOpts, ticks: { ...axOpts.ticks, maxRotation: 30 } }, y: { ...axOpts, beginAtZero: true } } }
+    });
+  }
+
+  if (id === 'instagram') {
+    const d = await fetchData('/api/instagram/');
+    makeChart('c-ig-reach', {
+      type: 'line',
+      data: { labels: d.stats.map(s => s.month), datasets: [
+        { label: 'Охват', data: d.stats.map(s => Math.round(s.ig_reach/1000)), borderColor: '#e85d9c', backgroundColor: 'rgba(232,93,156,0.08)', tension: 0.4, fill: true, pointRadius: 3, yAxisID: 'y' },
+        { label: 'Лайки', data: d.stats.map(s => s.ig_likes), borderColor: '#fbbf24', backgroundColor: 'rgba(251,191,36,0.06)', tension: 0.4, fill: true, borderDash: [5,3], pointRadius: 3, yAxisID: 'y1' }
+      ]},
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: axOpts, y: { ...axOpts, position: 'left', beginAtZero: false }, y1: { ...axOpts, position: 'right', beginAtZero: false, grid: { drawOnChartArea: false } } } }
+    });
+    const postsEl = document.getElementById('ig-posts');
+    postsEl.innerHTML = d.posts.map(p => `
+      <div class="post-card">
+        <div class="post-img" style="background:${p.bg_color}">${p.emoji}</div>
+        <div class="post-body">
+          <div class="post-caption">${p.caption}</div>
+          <div class="post-stats">
+            <span class="post-stat">♥ ${p.likes}</span>
+            <span class="post-stat">💬 ${p.comments}</span>
+            <span class="post-stat">👁 ${Math.round(p.reach/1000)}K</span>
+          </div>
+        </div>
+      </div>`).join('');
+  }
+}
+
+// Load initial tab
+loadTab('overview');
+</script>
+</body>
+</html>
